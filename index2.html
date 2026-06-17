@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+<meta charset="UTF-8">
+<title>HỆ THỐNG CHỐNG TRỘM IoT</title>
+
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+<style>
+
+body{
+    margin:0;
+    padding:0;
+    background:#0f172a;
+    color:white;
+    font-family:Arial;
+    text-align:center;
+}
+
+.container{
+    margin-top:30px;
+}
+
+h1{
+    font-size:45px;
+}
+
+.statusBox{
+
+    width:400px;
+
+    margin:auto;
+
+    padding:30px;
+
+    border-radius:20px;
+
+    font-size:40px;
+
+    font-weight:bold;
+
+    transition:0.5s;
+}
+
+.safe{
+
+    background:#16a34a;
+
+    box-shadow:0 0 30px #16a34a;
+}
+
+.warning{
+
+    background:#f59e0b;
+
+    box-shadow:0 0 30px #f59e0b;
+}
+
+.danger{
+
+    background:#dc2626;
+
+    box-shadow:0 0 50px red;
+
+    animation:blink 1s infinite;
+}
+
+@keyframes blink{
+
+    50%{
+        opacity:0.5;
+    }
+}
+
+.card{
+
+    width:400px;
+
+    margin:20px auto;
+
+    background:#1e293b;
+
+    padding:20px;
+
+    border-radius:15px;
+
+    font-size:30px;
+}
+
+.logBox{
+
+    width:80%;
+
+    height:250px;
+
+    margin:20px auto;
+
+    background:#1e293b;
+
+    border-radius:15px;
+
+    overflow:auto;
+
+    padding:10px;
+}
+
+.log{
+
+    margin:8px;
+
+    padding:10px;
+
+    background:#334155;
+
+    border-radius:10px;
+
+    text-align:left;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🔐 HỆ THỐNG CHỐNG TRỘM IoT</h1>
+
+<div id="statusBox"
+     class="statusBox safe">
+
+🟢 SAFE
+
+</div>
+
+<div class="card">
+
+Độ rung:
+
+<span id="value">0</span>
+
+</div>
+
+<div class="card">
+
+Cập nhật:
+
+<span id="time">--:--:--</span>
+
+</div>
+
+<div id="logs"
+     class="logBox">
+
+</div>
+
+</div>
+
+<script>
+
+//================================================
+// MQTT CONNECT
+//================================================
+
+const client = mqtt.connect(
+
+'wss://bf2b0bab2c8f4a739dfb581297aa33a2.s1.eu.hivemq.cloud:8884/mqtt',
+
+{
+    username:'mumu004',
+    password:'004@mumu1011Mi'
+}
+
+);
+
+//================================================
+// HTML
+//================================================
+
+const statusBox =
+document.getElementById("statusBox");
+
+const valueText =
+document.getElementById("value");
+
+const timeText =
+document.getElementById("time");
+
+const logs =
+document.getElementById("logs");
+
+//================================================
+// CONNECT
+//================================================
+
+client.on('connect', () => {
+
+    console.log("MQTT CONNECTED");
+
+    addLog("MQTT CONNECTED");
+
+    client.subscribe("security");
+});
+
+//================================================
+// RECEIVE DATA
+//================================================
+
+client.on('message',
+
+(topic, message) => {
+
+    if(topic !== "security")
+    {
+        return;
+    }
+
+    const data =
+    JSON.parse(
+        message.toString()
+    );
+
+    const status =
+    data.status;
+
+    const count =
+    data.count;
+
+    valueText.innerHTML =
+    count;
+
+    timeText.innerHTML =
+    new Date()
+    .toLocaleTimeString();
+
+    // SAFE
+    if(status === "SAFE")
+    {
+        statusBox.innerHTML =
+        "🟢 SAFE";
+
+        statusBox.className =
+        "statusBox safe";
+
+        addLog(
+        "HỆ THỐNG AN TOÀN"
+        );
+    }
+
+    // WARNING
+    else if(status === "WARNING")
+    {
+        statusBox.innerHTML =
+        "🟠 WARNING";
+
+        statusBox.className =
+        "statusBox warning";
+
+        addLog(
+        "PHÁT HIỆN RUNG NHẸ"
+        );
+    }
+
+    // DANGER
+    else if(status === "DANGER")
+    {
+        statusBox.innerHTML =
+        "🔴 DANGER";
+
+        statusBox.className =
+        "statusBox danger";
+
+        addLog(
+        "⚠️ PHÁT HIỆN XÂM NHẬP"
+        );
+
+        playAlarm();
+    }
+
+});
+
+//================================================
+// LOG
+//================================================
+
+function addLog(text)
+{
+    const div =
+    document.createElement("div");
+
+    div.className =
+    "log";
+
+    const now =
+    new Date();
+
+    div.innerHTML =
+    "[" +
+    now.toLocaleDateString("vi-VN")
+    + " "
+    +
+    now.toLocaleTimeString("vi-VN")
+    + "] "
+    + text;
+
+    logs.prepend(div);
+}
+
+//================================================
+// ALARM
+//================================================
+
+function playAlarm()
+{
+    const audio =
+    new Audio(
+    "https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg"
+    );
+
+    audio.play();
+}
+
+//================================================
+// ERROR
+//================================================
+
+client.on('error',
+(err)=>{
+
+    console.log(err);
+
+    addLog(
+    "MQTT ERROR"
+    );
+});
+
+</script>
+
+</body>
+</html>
